@@ -1,8 +1,8 @@
 # Device API
 
-A small modular FastAPI service for registering and managing network devices. Routes handle HTTP requests, the service layer applies device rules, the repository keeps data in memory, and the events module creates alerts when a device goes offline.
+A small modular FastAPI service for registering and managing network devices. Routes handle HTTP requests, the service layer applies device rules, and the SQLAlchemy repository stores devices and alerts in SQLite.
 
-Device and alert data is stored only in process memory and shared across requests while the application is running. Restarting the server clears all registered devices and alerts; no database or persistent storage is used.
+Device and alert data is stored in `netpulse.db` and persists across application restarts. Tables are created at startup.
 
 ## Setup
 
@@ -19,15 +19,23 @@ python -m pip install -r requirements.txt
 Start the development server from the project root:
 
 ```bash
-uvicorn app.main:app --reload
+python -m uvicorn app.main:app --reload
 ```
 
 Open [http://127.0.0.1:8000/docs](http://127.0.0.1:8000/docs) for the interactive Swagger UI. The generated OpenAPI document is at [http://127.0.0.1:8000/openapi.json](http://127.0.0.1:8000/openapi.json).
+
+Uvicorn is the ASGI server; FastAPI is the ASGI application it runs. ASGI supports async endpoints such as the simulated probe. That probe currently performs a synchronous SQLAlchemy lookup inside an `async def` route, which briefly blocks the event loop; this is a small-lab trade-off. For production, use a synchronous `def` route for the database lookup or an async SQLAlchemy stack. The older WSGI interface uses a synchronous request/response model and does not natively support async endpoints.
 
 Run the standalone asynchronous probe timing demo from the project root (no database or API server required):
 
 ```bash
 python -m examples.async_probe_demo
+```
+
+Run the standalone SQLite CRUD demo from the project root; it uses a temporary database:
+
+```bash
+python -m examples.sqlite_crud_demo
 ```
 
 ## Endpoints

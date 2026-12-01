@@ -1,14 +1,15 @@
 # Device API
 
-A small modular FastAPI service for registering and managing network devices. Routes handle HTTP requests, the service layer applies device rules, the repository keeps data in memory, and the events module creates alerts when a device goes offline.
+A small modular FastAPI service for registering and managing network devices. Routes handle HTTP requests, the service layer applies device rules, and the SQLAlchemy repository stores devices and alerts in SQLite.
 
-Device and alert data is stored only in process memory and shared across requests while the application is running. Restarting the server clears all registered devices and alerts; no database or persistent storage is used.
+Device and alert data persists in `netpulse.db` across restarts. See the [NetPulse project README](fastapiCapstone-/README.md) for complete setup, structured logging, and testing details.
 
 ## Setup
 
 From the project root, create and activate a virtual environment, then install the dependencies:
 
 ```bash
+cd fastapiCapstone-
 python3 -m venv .venv
 source .venv/bin/activate
 python -m pip install -r requirements.txt
@@ -19,7 +20,7 @@ python -m pip install -r requirements.txt
 Start the development server from the project root:
 
 ```bash
-uvicorn app.main:app --reload
+python -m uvicorn app.main:app --reload
 ```
 
 Open [http://127.0.0.1:8000/docs](http://127.0.0.1:8000/docs) for the interactive Swagger UI. The generated OpenAPI document is at [http://127.0.0.1:8000/openapi.json](http://127.0.0.1:8000/openapi.json).

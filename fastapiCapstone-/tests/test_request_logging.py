@@ -14,6 +14,7 @@ from sqlalchemy.orm import Session
 
 import app.main as main
 from app.db.models import AlertRow, DeviceRow
+from app.logging_config import configure_logging
 from app.repositories.sqlalchemy_device_repository import SQLAlchemyDeviceRepository
 
 
@@ -22,6 +23,7 @@ def events(caplog: pytest.LogCaptureFixture, monkeypatch: pytest.MonkeyPatch):
     logger = logging.getLogger("app")
     monkeypatch.setattr(logger, "handlers", [caplog.handler])
     caplog.set_level(logging.INFO, logger="app")
+    configure_logging()
     return caplog
 
 

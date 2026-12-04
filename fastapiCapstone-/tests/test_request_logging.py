@@ -144,3 +144,17 @@ def test_failed_alert_creation_rolls_back_sqlite_transaction(
         device = session.get(DeviceRow, "router-rollback")
         assert device is not None and device.status == "online"
         assert session.scalars(select(AlertRow)).all() == []
+
+
+def test_login_failures_never_log_credentials(client: TestClient, events) -> None:
+	response = client.post(
+        "/auth/login",
+        json={"username": "sensitive-user", "password": "sensitive-password"},
+        headers={"X-Request-ID": "login-redaction"},
+	)
+
+	assert response.status_code == 401
+	logged = read_events(events)
+	assert "sensitive-user" not in str(logged)
+	assert "sensitive-password" not in str(logged)
+	assert any(event["event"] == "login_rejected" for event in logged)

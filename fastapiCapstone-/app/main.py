@@ -7,11 +7,19 @@ from contextlib import asynccontextmanager
 import structlog
 from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse, Response
+from starlette.middleware.base import BaseHTTPMiddleware
+from starlette.middleware.cors import CORSMiddleware
 
 from app.db import models as _models
 from app.db.database import Base, engine
+from app.config import (
+	CORS_ALLOWED_HEADERS,
+	CORS_ALLOWED_METHODS,
+	CORS_ORIGINS,
+)
 from app.logging_config import configure_logging, safe_device_id
 from app.routes.alerts import router as alerts_router
+from app.routes.auth import router as auth_router
 from app.routes.devices import router as devices_router
 from app.routes.health import router as health_router
 from app.services.device_service import DeviceAlreadyExistsError, DeviceNotFoundError
@@ -26,6 +34,15 @@ async def lifespan(_: FastAPI) -> AsyncIterator[None]:
 
 app = FastAPI(title="Device API", lifespan=lifespan)
 logger = structlog.get_logger(__name__)
+
+
+class SecurityHeadersMiddleware(BaseHTTPMiddleware):
+	async def dispatch(self, request: Request, call_next):
+		response = await call_next(request)
+		response.headers["X-Content-Type-Options"] = "nosniff"
+		response.headers["X-Frame-Options"] = "DENY"
+		response.headers["Referrer-Policy"] = "strict-origin-when-cross-origin"
+		return response
 
 
 @app.middleware("http")
@@ -92,3 +109,11 @@ async def device_not_found_handler(
 app.include_router(devices_router)
 app.include_router(alerts_router)
 app.include_router(health_router)
+app.include_router(auth_router)
+app.add_middleware(
+	CORSMiddleware,
+	allow_origins=list(CORS_ORIGINS),
+	allow_methods=CORS_ALLOWED_METHODS,
+	allow_headers=CORS_ALLOWED_HEADERS,
+)
+app.add_middleware(SecurityHeadersMiddleware)

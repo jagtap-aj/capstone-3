@@ -1,4 +1,5 @@
 netpulse.db
+.env
 __pycache__/
 *.py[cod]
 cap-2/
